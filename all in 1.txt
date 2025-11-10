@@ -1,0 +1,904 @@
+Assi 1
+
+# Caesar Cipher
+def caesar_encrypt(text, shift):
+    result = ""
+    for char in text:
+        if char.isalpha():
+            start = ord('A') if char.isupper() else ord('a')
+            result += chr((ord(char) - start + shift) % 26 + start)
+        else:
+            result += char
+    return result
+
+def caesar_decrypt(cipher, shift):
+    return caesar_encrypt(cipher, -shift)
+
+# --- User Input ---
+plaintext = input("Enter the plaintext: ")
+shift = int(input("Enter the shift key (number): "))
+
+# --- Encryption ---
+encrypted = caesar_encrypt(plaintext, shift)
+print("\nEncrypted Text:", encrypted)
+
+# --- Decryption ---
+decrypted = caesar_decrypt(encrypted, shift)
+print("Decrypted Text:", decrypted)
+
+
+
+
+
+#Polyalphabetic Cipher
+def polyalphabetic_encrypt(plaintext, key):
+    ciphertext = ""
+    key_length = len(key)
+    for i, char in enumerate(plaintext):
+        if char.isalpha():
+            shift = int(key[i % key_length])  # Cycle through key
+            start = ord('A') if char.isupper() else ord('a')
+            ciphertext += chr((ord(char) - start + shift) % 26 + start)
+        else:
+            ciphertext += char
+    return ciphertext
+
+
+def polyalphabetic_decrypt(ciphertext, key):
+    plaintext = ""
+    key_length = len(key)
+    for i, char in enumerate(ciphertext):
+        if char.isalpha():
+            shift = int(key[i % key_length])
+            start = ord('A') if char.isupper() else ord('a')
+            plaintext += chr((ord(char) - start - shift) % 26 + start)
+        else:
+            plaintext += char
+    return plaintext
+
+
+# --- User Input ---
+plaintext = input("Enter plaintext: ")
+key = input("Enter numeric key (e.g., 31742): ")
+
+# --- Encryption ---
+encrypted = polyalphabetic_encrypt(plaintext, key)
+print("\nEncrypted Text:", encrypted)
+
+# --- Decryption ---
+decrypted = polyalphabetic_decrypt(encrypted, key)
+print("Decrypted Text:", decrypted)
+
+
+
+
+
+#Rail Fence Ciphe
+def rail_fence_encrypt(plaintext, rails):
+    # Create a matrix for the zigzag pattern
+    rail = [['\n' for _ in range(len(plaintext))] for _ in range(rails)]
+    dir_down = False
+    row, col = 0, 0
+
+    # Fill the zigzag matrix
+    for char in plaintext:
+        if char == " ":
+            continue
+        rail[row][col] = char
+        col += 1
+
+        if row == 0 or row == rails - 1:
+            dir_down = not dir_down
+        row += 1 if dir_down else -1
+
+    # Read the matrix row-wise
+    result = ""
+    for i in range(rails):
+        for j in range(len(plaintext)):
+            if rail[i][j] != '\n':
+                result += rail[i][j]
+    return result
+
+
+def rail_fence_decrypt(ciphertext, rails):
+    # Create matrix to mark zigzag
+    rail = [['\n' for _ in range(len(ciphertext))] for _ in range(rails)]
+    dir_down = None
+    row, col = 0, 0
+
+    # Mark zigzag positions with '*'
+    for i in range(len(ciphertext)):
+        if row == 0:
+            dir_down = True
+        if row == rails - 1:
+            dir_down = False
+
+        rail[row][col] = '*'
+        col += 1
+        row += 1 if dir_down else -1
+
+    # Fill the marked positions with ciphertext
+    index = 0
+    for i in range(rails):
+        for j in range(len(ciphertext)):
+            if (rail[i][j] == '*') and (index < len(ciphertext)):
+                rail[i][j] = ciphertext[index]
+                index += 1
+
+    # Read matrix in zigzag to get plaintext
+    result = ""
+    row, col = 0, 0
+    for i in range(len(ciphertext)):
+        if row == 0:
+            dir_down = True
+        if row == rails - 1:
+            dir_down = False
+
+        if rail[row][col] != '\n':
+            result += rail[row][col]
+            col += 1
+        row += 1 if dir_down else -1
+
+    return result
+
+
+# --- User Input ---
+plaintext = input("Enter plaintext: ")
+rails = int(input("Enter number of rails: "))
+
+# --- Encryption ---
+encrypted = rail_fence_encrypt(plaintext, rails)
+print("\nEncrypted Text:", encrypted)
+
+# --- Decryption ---
+decrypted = rail_fence_decrypt(encrypted, rails)
+print("Decrypted Text:", decrypted)
+
+
+
+
+
+#Vernam Cipher using XOR
+def vernam_encrypt(plaintext, key):
+    if len(plaintext) != len(key):
+        print("Error: Key must be the same length as plaintext!")
+        return None
+    cipher = ""
+    for p, k in zip(plaintext, key):
+        cipher += chr(ord(p) ^ ord(k))  # XOR operation
+    return cipher
+
+def vernam_decrypt(ciphertext, key):
+    if len(ciphertext) != len(key):
+        print("Error: Key must be the same length as ciphertext!")
+        return None
+    plain = ""
+    for c, k in zip(ciphertext, key):
+        plain += chr(ord(c) ^ ord(k))  # XOR again to decrypt
+    return plain
+
+# --- User Input ---
+plaintext = input("Enter plaintext: ")
+key = input("Enter key (same length as plaintext): ")
+
+# --- Encryption ---
+encrypted = vernam_encrypt(plaintext, key)
+if encrypted:
+    print("\nEncrypted Text (in ASCII form):", ' '.join(str(ord(c)) for c in encrypted))
+
+    # --- Decryption ---
+    decrypted = vernam_decrypt(encrypted, key)
+    print("Decrypted Text:", decrypted)
+
+
+
+
+
+#Vigenère Cipher
+def vigenere_encrypt(plaintext, key):
+    ciphertext = ""
+    key = key.upper()
+    key_index = 0
+
+    for char in plaintext:
+        if char.isalpha():
+            shift = ord(key[key_index % len(key)]) - ord('A')
+            start = ord('A') if char.isupper() else ord('a')
+            ciphertext += chr((ord(char) - start + shift) % 26 + start)
+            key_index += 1
+        else:
+            ciphertext += char
+    return ciphertext
+
+
+def vigenere_decrypt(ciphertext, key):
+    plaintext = ""
+    key = key.upper()
+    key_index = 0
+
+    for char in ciphertext:
+        if char.isalpha():
+            shift = ord(key[key_index % len(key)]) - ord('A')
+            start = ord('A') if char.isupper() else ord('a')
+            plaintext += chr((ord(char) - start - shift) % 26 + start)
+            key_index += 1
+        else:
+            plaintext += char
+    return plaintext
+
+
+# --- User Input ---
+plaintext = input("Enter plaintext: ")
+key = input("Enter key (text): ")
+
+# --- Encryption ---
+encrypted = vigenere_encrypt(plaintext, key)
+print("\nEncrypted Text:", encrypted)
+
+# --- Decryption ---
+decrypted = vigenere_decrypt(encrypted, key)
+print("Decrypted Text:", decrypted)
+
+
+
+
+
+#otp
+
+import random
+import string
+
+def generate_random_key(length):
+    """Generate a random key of the same length as plaintext"""
+    letters = string.ascii_uppercase
+    return ''.join(random.choice(letters) for _ in range(length))
+
+def one_time_pad_encrypt(plaintext, key):
+    cipher = ""
+    for p, k in zip(plaintext, key):
+        if p.isalpha():
+            shift = (ord(p.upper()) - 65 + ord(k.upper()) - 65) % 26
+            cipher += chr(shift + 65)
+        else:
+            cipher += p
+    return cipher
+
+def one_time_pad_decrypt(ciphertext, key):
+    plain = ""
+    for c, k in zip(ciphertext, key):
+        if c.isalpha():
+            shift = (ord(c.upper()) - 65 - (ord(k.upper()) - 65)) % 26
+            plain += chr(shift + 65)
+        else:
+            plain += c
+    return plain
+
+# --- User Input ---
+plaintext = input("Enter plaintext: ").upper()
+
+# --- Generate a random key of same length ---
+key = generate_random_key(len(plaintext))
+print("\nGenerated Random Key:", key)
+
+# --- Encryption ---
+encrypted = one_time_pad_encrypt(plaintext, key)
+print("Encrypted Text:", encrypted)
+
+# --- Decryption ---
+decrypted = one_time_pad_decrypt(encrypted, key)
+print("Decrypted Text:", decrypted)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Assi2
+
+
+import random
+import time
+import math
+
+# ---------- Helper functions ----------
+def is_prime(n):
+    """Check if n is a prime number."""
+    if n <= 1:
+        return False
+    for i in range(2, int(math.sqrt(n)) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+def generate_prime(bits):
+    """Generate a random prime number with given bit size."""
+    while True:
+        num = random.getrandbits(bits)
+        num |= (1 << bits - 1) | 1  # Ensure it's odd and has correct bit length
+        if is_prime(num):
+            return num
+
+def gcd(a, b):
+    """Greatest Common Divisor using Euclid’s algorithm."""
+    while b:
+        a, b = b, a % b
+    return a
+
+def extended_gcd(a, b):
+    """Extended Euclidean algorithm."""
+    if a == 0:
+        return b, 0, 1
+    gcd_val, x1, y1 = extended_gcd(b % a, a)
+    x = y1 - (b // a) * x1
+    y = x1
+    return gcd_val, x, y
+
+def mod_inverse(e, phi):
+    """Modular multiplicative inverse."""
+    gcd_val, x, _ = extended_gcd(e, phi)
+    if gcd_val != 1:
+        raise ValueError("Inverse doesn't exist")
+    return x % phi
+
+def find_coprime(phi):
+    """Find random e that is coprime to phi."""
+    while True:
+        e = random.randint(2, phi - 1)
+        if gcd(e, phi) == 1:
+            return e
+
+# ---------- RSA Key Generation ----------
+def generate_key_pair(bits):
+    """Generate RSA key pair and measure time."""
+    start = time.perf_counter()
+
+    p = generate_prime(bits // 2)
+    q = generate_prime(bits // 2)
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    e = find_coprime(phi)
+    d = mod_inverse(e, phi)
+
+    elapsed = time.perf_counter() - start
+    return (e, d, n, elapsed)
+
+# ---------- Encryption ----------
+def encrypt(message, e, n):
+    start = time.perf_counter()
+    ciphertext = pow(message, e, n)
+    elapsed = time.perf_counter() - start
+    return ciphertext, elapsed
+
+# ---------- Decryption ----------
+def decrypt(ciphertext, d, n):
+    start = time.perf_counter()
+    plaintext = pow(ciphertext, d, n)
+    elapsed = time.perf_counter() - start
+    return plaintext, elapsed
+
+# ---------- Main Experiment ----------
+def rsa_experiment():
+    key_sizes = [8, 16, 32]  # try small for demo (can increase to 64, 128, etc.)
+    message_sizes = [5, 20, 50, 100, 200]  # different plaintext values (n-bit messages)
+
+    print("===== RSA PERFORMANCE EXPERIMENT =====")
+    for bits in key_sizes:
+        print(f"\n--- Key Size: {bits}-bit ---")
+        e, d, n, key_time = generate_key_pair(bits)
+        print(f"Key Generation Time: {key_time:.6f} seconds")
+
+        for m in message_sizes:
+            if m >= n:
+                continue  # message must be smaller than n
+            ciphertext, enc_time = encrypt(m, e, n)
+            decrypted, dec_time = decrypt(ciphertext, d, n)
+            print(f"Message: {m:>3} | Enc Time: {enc_time:.6f}s | Dec Time: {dec_time:.6f}s | Correct: {m == decrypted}")
+
+# ---------- Run Experiment ----------
+rsa_experiment()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Assi3
+
+def encrypt(text, key):
+    encrypted = ""
+    for ch in text:
+        encrypted += chr((ord(ch) + 3) ^ ord(key))
+    return encrypted
+
+def decrypt(encrypted, key):
+    decrypted = ""
+    for ch in encrypted:
+        decrypted += chr((ord(ch) ^ ord(key)) - 3)
+    return decrypted
+
+# Example
+text = input("Enter the text to encrypt: ")
+key = input("Enter a single character key: ")
+
+encrypted_text = encrypt(text, key)
+print("\nEncrypted Text:", encrypted_text)
+
+decrypted_text = decrypt(encrypted_text, key)
+print("Decrypted Text:", decrypted_text)
+
+
+
+
+
+
+
+
+
+assi4
+
+# Diffie-Hellman key exchange demo with a Man-In-The-Middle (MITM)
+# Mirrors the logic of your C++ program
+
+def mod_exp(base, exp, mod):
+    return pow(base, exp, mod)
+
+def demo():
+    # Public parameters (example)
+    p = 23   # prime
+    g = 5    # generator
+
+    # Private keys (Rohan, Raj, Pratham(MITM))
+    r = 6    # Rohan's private key
+    ra = 15  # Raj's private key
+    pr = 7   # Pratham's private key (MITM)
+
+    # Public keys computed from private keys
+    R = mod_exp(g, r, p)     # Rohan's public key
+    RA = mod_exp(g, ra, p)   # Raj's public key
+    PR_R = mod_exp(g, pr, p) # Pratham's public key as sent to Rohan
+    PR_A = mod_exp(g, pr, p) # Pratham's public key as sent to Raj (same value)
+
+    print("Choose an option:")
+    print("1. Exchange Public Keys between Rohan and Raj")
+    print("2. Perform Man-In-The-Middle Attack by Pratham")
+    choice = input("Enter 1 or 2: ").strip()
+
+    if choice == "1":
+        # Normal exchange
+        print(f"\nRohan's Public Key: {R}")
+        print(f"Raj's Public Key:   {RA}")
+
+        # Each computes shared secret
+        S_Rohan = mod_exp(RA, r, p)
+        S_Raj = mod_exp(R, ra, p)
+
+        print(f"Rohan computes shared secret: {S_Rohan}")
+        print(f"Raj computes shared secret:   {S_Raj}")
+
+        if S_Rohan == S_Raj:
+            print("Secure communication established.\n")
+        else:
+            print("Shared secrets do not match!\n")
+
+    elif choice == "2":
+        # MITM attack
+        print(f"\nRohan's Public Key: {R}")
+        print(f"Raj's Public Key:   {RA}")
+
+        # Pratham intercepts and sends his own public keys
+        print(f"Pratham sends Public Key (to Rohan): {PR_R}")
+        print(f"Pratham sends Public Key (to Raj):   {PR_A}")
+
+        # Rohan computes shared secret thinking he's with Raj (but with Pratham's key)
+        S_Rohan = mod_exp(PR_R, r, p)
+        print(f"Rohan computes shared secret with (what he thinks is Raj): {S_Rohan}")
+
+        # Raj computes shared secret thinking he's with Rohan (but with Pratham's key)
+        S_Raj = mod_exp(PR_A, ra, p)
+        print(f"Raj computes shared secret with (what he thinks is Rohan):   {S_Raj}")
+
+        # Pratham actually knows both secrets:
+        S_PrathamRohan = mod_exp(R, pr, p)   # using Rohan's public key and Pratham's private
+        S_PrathamRaj = mod_exp(RA, pr, p)    # using Raj's public key and Pratham's private
+
+        print(f"Pratham computes shared secret with Rohan: {S_PrathamRohan}")
+        print(f"Pratham computes shared secret with Raj:   {S_PrathamRaj}")
+
+        if S_Rohan == S_PrathamRohan and S_Raj == S_PrathamRaj:
+            print("\nMan-In-The-Middle attack successful. Pratham can intercept/modify messages.\n")
+        else:
+            print("\nMITM attack failed!\n")
+
+    else:
+        print("\nInvalid option!\n")
+
+if __name__ == "__main__":
+    demo()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+assi5
+
+# pure_python_sha1.py
+# Pure-Python SHA-1 implementation (compatible with hashlib.sha1)
+
+def _left_rotate(x, n):
+    return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+
+def sha1(message: bytes) -> str:
+    """Return SHA-1 digest of message as uppercase hex string (40 chars)."""
+    # Initialize variables (h0..h4)
+    h0 = 0x67452301
+    h1 = 0xEFCDAB89
+    h2 = 0x98BADCFE
+    h3 = 0x10325476
+    h4 = 0xC3D2E1F0
+
+    # Pre-processing: padding
+    ml = len(message) * 8  # message length in bits
+    # append 0x80 then pad with 0x00 until length ≡ 448 (mod 512)
+    padded = message + b'\x80'
+    while ((len(padded) * 8) % 512) != 448:
+        padded += b'\x00'
+    # append 64-bit big-endian message length
+    padded += ml.to_bytes(8, 'big')
+
+    # Process the message in successive 512-bit chunks
+    for chunk_start in range(0, len(padded), 64):
+        chunk = padded[chunk_start:chunk_start + 64]
+        # break chunk into sixteen 32-bit big-endian words w[0..15]
+        w = [int.from_bytes(chunk[i:i+4], 'big') for i in range(0, 64, 4)]
+        # extend to w[16..79]
+        for i in range(16, 80):
+            val = w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16]
+            w.append(_left_rotate(val, 1))
+
+        # initialize hash value for this chunk
+        a, b, c, d, e = h0, h1, h2, h3, h4
+
+        # main loop
+        for i in range(80):
+            if 0 <= i <= 19:
+                f = (b & c) | ((~b) & d)
+                k = 0x5A827999
+            elif 20 <= i <= 39:
+                f = b ^ c ^ d
+                k = 0x6ED9EBA1
+            elif 40 <= i <= 59:
+                f = (b & c) | (b & d) | (c & d)
+                k = 0x8F1BBCDC
+            else:
+                f = b ^ c ^ d
+                k = 0xCA62C1D6
+
+            temp = (_left_rotate(a, 5) + f + e + k + w[i]) & 0xFFFFFFFF
+            e = d
+            d = c
+            c = _left_rotate(b, 30)
+            b = a
+            a = temp
+
+        # add this chunk's hash to result so far
+        h0 = (h0 + a) & 0xFFFFFFFF
+        h1 = (h1 + b) & 0xFFFFFFFF
+        h2 = (h2 + c) & 0xFFFFFFFF
+        h3 = (h3 + d) & 0xFFFFFFFF
+        h4 = (h4 + e) & 0xFFFFFFFF
+
+    # Produce the final hash value (big-endian) as hex string
+    digest = (h0.to_bytes(4, 'big') + h1.to_bytes(4, 'big') +
+              h2.to_bytes(4, 'big') + h3.to_bytes(4, 'big') +
+              h4.to_bytes(4, 'big'))
+    return digest.hex().upper()
+
+# ---------- Example usage ----------
+if __name__ == "__main__":
+    s = input("Enter the message to be hashed: ")
+    msg_bytes = s.encode('utf-8')   # encode string to bytes (UTF-8)
+    hash_hex = sha1(msg_bytes)
+    print()
+    print("SHA-1 Hash of the message is:", hash_hex)
+    print()
+    print("First 8 characters of the hash are:", hash_hex[:8])
+
+    # Quick verification using hashlib (optional)
+    import hashlib
+    print("\n(hashlib verification) :", hashlib.sha1(msg_bytes).hexdigest().upper())
+
+
+
+
+
+
+
+
+
+
+
+asssi6
+
+import random
+import hashlib
+
+# --- Check if a number is prime ---
+def is_prime(num):
+    if num < 2:
+        return False
+    for i in range(2, int(num**0.5) + 1):
+        if num % i == 0:
+            return False
+    return True
+
+# --- Find greatest common divisor ---
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+# --- Find modular inverse (for private key) ---
+def mod_inverse(a, m):
+    for i in range(1, m):
+        if (a * i) % m == 1:
+            return i
+    return None
+
+# --- Generate RSA public and private keys ---
+def generate_keys():
+    # pick 2 random prime numbers
+    p = q = 1
+    while not is_prime(p):
+        p = random.randint(100, 500)
+    while not is_prime(q) or q == p:
+        q = random.randint(100, 500)
+
+    n = p * q
+    phi = (p - 1) * (q - 1)
+
+    e = random.randint(2, phi)
+    while gcd(e, phi) != 1:
+        e = random.randint(2, phi)
+
+    d = mod_inverse(e, phi)
+    return (e, n), (d, n)
+
+# --- RSA encryption ---
+def encrypt(message, key):
+    e, n = key
+    return [pow(ord(ch), e, n) for ch in message]
+
+# --- RSA decryption ---
+def decrypt(ciphertext, key):
+    d, n = key
+    return ''.join([chr(pow(c, d, n)) for c in ciphertext])
+
+# --- Create digital signature using hash + private key ---
+def create_signature(message, private_key):
+    msg_hash = hashlib.sha256(message.encode()).hexdigest()
+    return encrypt(msg_hash, private_key)
+
+# --- Verify digital signature ---
+def verify_signature(message, signature, public_key):
+    msg_hash = hashlib.sha256(message.encode()).hexdigest()
+    decrypted_hash = decrypt(signature, public_key)
+    return msg_hash == decrypted_hash
+
+# --- MAIN PROGRAM ---
+print("Generating RSA key pair...")
+public_key, private_key = generate_keys()
+print("RSA Key Pair Generated.")
+print("Public Key (e, n):", public_key)
+print("Private Key (d, n):", private_key)
+
+# Sender side (User X)
+message = input("Enter the message to be sent: ")
+
+encrypted_msg = encrypt(message, public_key)
+signature = create_signature(message, private_key)
+
+print("\nEncrypted Message:", encrypted_msg)
+print("Signature:", signature)
+
+# Receiver side (User Y)
+decrypted_msg = decrypt(encrypted_msg, private_key)
+is_valid = verify_signature(decrypted_msg, signature, public_key)
+
+print("\nReceived Message:", decrypted_msg)
+if is_valid:
+    print("Signature is valid. Message integrity verified.")
+else:
+    print("Invalid Signature. Message may have been changed!")
+
+
+
+
+
+
+
+
+
+
+
+assi7
+# Simple Password Protection using Caesar Cipher 
+
+def encrypt_password(password, shift=3):
+    """Encrypts the password using a basic Caesar Cipher"""
+    encrypted = ""
+    for char in password:
+        encrypted += chr((ord(char) + shift) % 256)
+    return encrypted
+
+def decrypt_password(encrypted, shift=3):
+    """Decrypts the password"""
+    decrypted = ""
+    for char in encrypted:
+        decrypted += chr((ord(char) - shift) % 256)
+    return decrypted
+
+# Simulated database (you can imagine it as a user table)
+user_database = {}
+
+def register():
+    print("\n--- User Registration ---")
+    username = input("Enter new username: ")
+    password = input("Enter new password: ")
+
+    encrypted_pass = encrypt_password(password)
+    user_database[username] = encrypted_pass
+    print("User registered successfully!")
+
+def login():
+    print("\n--- User Login ---")
+    username = input("Enter username: ")
+    password = input("Enter password: ")
+
+    if username in user_database:
+        encrypted_pass = user_database[username]
+        decrypted_pass = decrypt_password(encrypted_pass)
+
+        if password == decrypted_pass:
+            print("✅ Login successful! Access granted.")
+        else:
+            print("❌ Incorrect password! Access denied.")
+    else:
+        print("❌ Username not found!")
+
+def main():
+    print("==== Simple Password Protection System ====")
+    while True:
+        print("\n1. Register\n2. Login\n3. Exit")
+        choice = input("Enter choice: ")
+
+        if choice == '1':
+            register()
+        elif choice == '2':
+            login()
+        elif choice == '3':
+            print("Exiting... Goodbye!")
+            break
+        else:
+            print("Invalid choice! Try again.")
+
+# Run the system
+main()
+
+
+
+
+
+
+
+
+
+
+
+
+
+assi8
+# Caesar Cipher encryption for image data
+def encrypt_image(input_path, output_path, shift):
+    with open(input_path, "rb") as file:
+        image_data = file.read()
+
+    encrypted_data = bytearray()
+    for byte in image_data:
+        encrypted_data.append((byte + shift) % 256)
+
+    with open(output_path, "wb") as file:
+        file.write(encrypted_data)
+
+    print(f"Image encrypted successfully as '{output_path}'.")
+
+
+# Caesar Cipher decryption for image data
+def decrypt_image(input_path, output_path, shift):
+    with open(input_path, "rb") as file:
+        encrypted_data = file.read()
+
+    decrypted_data = bytearray()
+    for byte in encrypted_data:
+        decrypted_data.append((byte - shift) % 256)
+
+    with open(output_path, "wb") as file:
+        file.write(decrypted_data)
+
+    print(f"Image decrypted successfully as '{output_path}'.")
+
+
+# ------------------ MAIN PROGRAM ------------------
+print("----- Image Encryption and Decryption using Caesar Cipher -----")
+
+# Take input from user
+input_image = input("Enter the path to the image file: ")
+shift_value = int(input("Enter the shift value (1–255): "))
+
+# Encrypt the image
+encrypt_image(input_image, "encrypted_image.png", shift_value)
+
+# Decrypt the image
+decrypt_image("encrypted_image.png", "decrypted_image.png", shift_value)
